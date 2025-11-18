@@ -1,0 +1,257 @@
+// Base de Datos Institucional de Tutorías para Telecomunicaciones
+
+// ============================================
+// TABLAS DE JERARQUÍA ACADÉMICA
+// ============================================
+
+Table facultades {
+  id_facultad INT [pk, increment]
+  nombre VARCHAR(100) [not null, unique]
+  descripcion TEXT
+  fecha_creacion TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  activa BOOLEAN [default: true]
+  
+  Note: 'Facultades principales de la universidad'
+}
+
+Table departamentos {
+  id_departamento INT [pk, increment]
+  nombre VARCHAR(100) [not null, unique]
+  descripcion TEXT
+  tipo ENUM('Ciencias_Basicas', 'Humanidades', 'Especializado') [not null]
+  fecha_creacion TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  activo BOOLEAN [default: true]
+  
+  Note: 'Departamentos que ofertan materias (transversales o especializadas)'
+}
+
+Table programas {
+  id_programa INT [pk, increment]
+  id_facultad INT [ref: > facultades.id_facultad]
+  codigo VARCHAR(20) [not null, unique]
+  nombre VARCHAR(150) [not null]
+  nivel ENUM('Tecnologico', 'Ingenieria') [not null]
+  duracion_semestres INT [not null]
+  descripcion TEXT
+  fecha_creacion TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  activo BOOLEAN [default: true]
+  
+  Note: 'Programas académicos (Tecnología o Ingeniería)'
+}
+
+Table materias {
+  id_materia INT [pk, increment]
+  id_departamento INT [ref: > departamentos.id_departamento]
+  codigo VARCHAR(20) [not null, unique]
+  nombre VARCHAR(150) [not null]
+  creditos INT [not null]
+  tipo ENUM('Unica', 'Transversal') [not null]
+  descripcion TEXT
+  fecha_creacion TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  activa BOOLEAN [default: true]
+  
+  Note: 'Materias del sistema (únicas o transversales)'
+}
+
+Table programa_materia {
+  id_programa_materia INT [pk, increment]
+  id_programa INT [ref: > programas.id_programa]
+  id_materia INT [ref: > materias.id_materia]
+  semestre INT [not null]
+  prerequisitos TEXT
+  fecha_creacion TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  
+  indexes {
+    (id_programa, id_materia) [unique]
+  }
+  
+  Note: 'Relación entre programas y materias con su semestralización'
+}
+
+// ============================================
+// TABLAS DE USUARIOS
+// ============================================
+
+Table estudiantes {
+  id_estudiante INT [pk, increment]
+  numero_documento VARCHAR(20) [not null, unique]
+  tipo_documento ENUM('CC', 'CE', 'PA') [not null]
+  nombres VARCHAR(100) [not null]
+  apellidos VARCHAR(100) [not null]
+  email VARCHAR(100) [not null, unique]
+  telefono VARCHAR(20)
+  id_programa INT [ref: > programas.id_programa]
+  semestre_actual INT
+  fecha_ingreso DATE
+  fecha_creacion TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  activo BOOLEAN [default: true]
+  
+  Note: 'Estudiantes del sistema'
+}
+
+Table profesores {
+  id_profesor INT [pk, increment]
+  numero_documento VARCHAR(20) [not null, unique]
+  tipo_documento ENUM('CC', 'CE', 'PA') [not null]
+  nombres VARCHAR(100) [not null]
+  apellidos VARCHAR(100) [not null]
+  email VARCHAR(100) [not null, unique]
+  telefono VARCHAR(20)
+  id_departamento INT [ref: > departamentos.id_departamento]
+  fecha_ingreso DATE
+  fecha_creacion TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  activo BOOLEAN [default: true]
+  
+  Note: 'Profesores/Tutores del sistema'
+}
+
+Table profesor_materia {
+  id_profesor_materia INT [pk, increment]
+  id_profesor INT [ref: > profesores.id_profesor]
+  id_materia INT [ref: > materias.id_materia]
+  fecha_asignacion TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  activo BOOLEAN [default: true]
+  
+  indexes {
+    (id_profesor, id_materia) [unique]
+  }
+  
+  Note: 'Materias que puede dictar cada profesor'
+}
+
+// ============================================
+// TABLAS DE ESPACIOS Y HORARIOS
+// ============================================
+
+Table espacios_fisicos {
+  id_espacio INT [pk, increment]
+  codigo VARCHAR(20) [not null, unique]
+  nombre VARCHAR(100) [not null]
+  tipo ENUM('Aula', 'Laboratorio', 'Sala_Estudio', 'Auditorio', 'Otro') [not null]
+  capacidad INT [not null]
+  ubicacion VARCHAR(200)
+  descripcion TEXT
+  equipamiento TEXT
+  fecha_creacion TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  activo BOOLEAN [default: true]
+  
+  Note: 'Espacios físicos donde se dictan las tutorías'
+}
+
+Table franjas_horarias {
+  id_franja INT [pk, increment]
+  dia_semana ENUM('Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado', 'Domingo') [not null]
+  hora_inicio TIME [not null]
+  hora_fin TIME [not null]
+  fecha_creacion TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  
+  indexes {
+    (dia_semana, hora_inicio, hora_fin) [unique]
+  }
+  
+  Note: 'Franjas horarias disponibles para tutorías'
+}
+
+// ============================================
+// TABLAS DE TUTORÍAS
+// ============================================
+
+Table tutorias {
+  id_tutoria INT [pk, increment]
+  id_profesor INT [ref: > profesores.id_profesor]
+  id_materia INT [ref: > materias.id_materia]
+  id_espacio INT [ref: > espacios_fisicos.id_espacio]
+  id_franja INT [ref: > franjas_horarias.id_franja]
+  fecha DATE [not null]
+  cupo_maximo INT [not null, default: 10]
+  cupo_actual INT [default: 0]
+  estado ENUM('Programada', 'En_Curso', 'Finalizada', 'Cancelada') [default: 'Programada']
+  tema TEXT
+  descripcion TEXT
+  fecha_creacion TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  fecha_actualizacion TIMESTAMP [default: `CURRENT_TIMESTAMP`, note: 'ON UPDATE CURRENT_TIMESTAMP']
+  
+  indexes {
+    (id_profesor, fecha, id_franja) [unique, note: 'Un profesor no puede tener dos tutorías en la misma fecha y franja']
+  }
+  
+  Note: 'Sesiones de tutoría programadas'
+}
+
+Table inscripciones_tutoria {
+  id_inscripcion INT [pk, increment]
+  id_tutoria INT [ref: > tutorias.id_tutoria]
+  id_estudiante INT [ref: > estudiantes.id_estudiante]
+  fecha_inscripcion TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  estado ENUM('Inscrito', 'Cancelado', 'Asistio', 'No_Asistio') [default: 'Inscrito']
+  motivo_cancelacion TEXT
+  fecha_cancelacion TIMESTAMP
+  
+  indexes {
+    (id_tutoria, id_estudiante) [unique, note: 'Un estudiante solo puede inscribirse una vez por tutoría']
+  }
+  
+  Note: 'Inscripciones de estudiantes a tutorías'
+}
+
+Table asistencias {
+  id_asistencia INT [pk, increment]
+  id_tutoria INT [ref: > tutorias.id_tutoria]
+  id_estudiante INT [ref: > estudiantes.id_estudiante]
+  asistio BOOLEAN [not null]
+  fecha_registro TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  registrado_por INT [ref: > profesores.id_profesor, note: 'Profesor que registró la asistencia']
+  observaciones TEXT
+  
+  indexes {
+    (id_tutoria, id_estudiante) [unique, note: 'Una asistencia por estudiante por tutoría']
+  }
+  
+  Note: 'Registro de asistencia de estudiantes a tutorías'
+}
+
+Table asistencia_tutor {
+  id_asistencia_tutor INT [pk, increment]
+  id_tutoria INT [ref: > tutorias.id_tutoria]
+  id_profesor INT [ref: > profesores.id_profesor]
+  asistio BOOLEAN [not null]
+  fecha_registro TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  registrado_por INT [ref: > profesores.id_profesor, note: 'Quien registró la asistencia del tutor']
+  observaciones TEXT
+  
+  indexes {
+    (id_tutoria, id_profesor) [unique, note: 'Una asistencia por tutor por tutoría']
+  }
+  
+  Note: 'Registro de asistencia de tutores a sus tutorías'
+}
+
+Table comentarios_tutoria {
+  id_comentario INT [pk, increment]
+  id_tutoria INT [ref: > tutorias.id_tutoria]
+  id_profesor INT [ref: > profesores.id_profesor]
+  id_estudiante INT [ref: > estudiantes.id_estudiante, note: 'NULL si es comentario general']
+  comentario TEXT [not null]
+  fecha_creacion TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  tipo ENUM('General', 'Estudiante_Especifico') [default: 'General']
+  
+  Note: 'Comentarios de profesores sobre las tutorías (generales o por estudiante)'
+}
+
+// ============================================
+// TABLAS DE AUDITORÍA Y CONFIGURACIÓN
+// ============================================
+
+Table historial_cambios {
+  id_historial INT [pk, increment]
+  tabla_afectada VARCHAR(50) [not null]
+  id_registro INT [not null]
+  accion ENUM('INSERT', 'UPDATE', 'DELETE') [not null]
+  datos_anteriores JSON
+  datos_nuevos JSON
+  usuario VARCHAR(100)
+  fecha_cambio TIMESTAMP [default: `CURRENT_TIMESTAMP`]
+  
+  Note: 'Auditoría de cambios en el sistema'
+}
+
