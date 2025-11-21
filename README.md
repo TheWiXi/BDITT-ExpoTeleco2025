@@ -4,7 +4,7 @@
 
 - **Juan Sebastián Garcia Romero**
 - **Kenner Tique Sierra**
-- **Manuel Yesid Ballestero**
+- **Manuel Yesid Ballesteros**
 - **Misael Felipe Aguirre Escobar**
 - **William Alexis Meza Ballesteros**
 
